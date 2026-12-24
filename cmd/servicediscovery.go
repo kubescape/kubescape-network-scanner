@@ -24,8 +24,6 @@ type DiscoveryResult struct {
 
 func ScanTargets(ctx context.Context, host string, port int) (result DiscoveryResult, err error) {
 	var sessionWg sync.WaitGroup
-	var presentationWg sync.WaitGroup
-	var applicationWg sync.WaitGroup
 
 	// Discover session layer protocols concurrently
 	sessionLayerChan := make(chan sessionLayerDiscoveryResult)
@@ -65,8 +63,11 @@ func ScanTargets(ctx context.Context, host string, port int) (result DiscoveryRe
 				continue
 			}
 
-			// Discover presentation layer protocols concurrently
-			presentationLayerChan := make(chan presentationLayerDiscoveryResult)
+			// Discover presentation layer protocols concurrently. The channels below are
+			// buffered: the loops that read them stop at the first detected protocol, and
+			// the discoveries that finish later must still be able to send and exit.
+			var presentationWg sync.WaitGroup
+			presentationLayerChan := make(chan presentationLayerDiscoveryResult, len(presentationlayerdiscovery.PresentationDiscoveryList))
 			for _, presentationDiscoveryItem := range presentationlayerdiscovery.PresentationDiscoveryList {
 				if presentationDiscoveryItem.Reqirement == string(servicediscovery.TCP) {
 					presentationWg.Add(1)
@@ -96,7 +97,8 @@ func ScanTargets(ctx context.Context, host string, port int) (result DiscoveryRe
 					result.PresentationLayer = fmt.Sprintf("%v", presentationDiscoveryResult.Protocol())
 
 					// Discover application layer protocols concurrently
-					applicationLayerChan := make(chan applicationLayerDiscoveryResult)
+					var applicationWg sync.WaitGroup
+					applicationLayerChan := make(chan applicationLayerDiscoveryResult, len(applicationlayerdiscovery.ApplicationDiscoveryList))
 					for _, applicationDiscoveryItem := range applicationlayerdiscovery.ApplicationDiscoveryList {
 						if applicationDiscoveryItem.Reqirement == string(servicediscovery.TCP) {
 							applicationWg.Add(1)
@@ -134,7 +136,8 @@ func ScanTargets(ctx context.Context, host string, port int) (result DiscoveryRe
 
 			if presentationDiscoveryResult == nil || !presentationDiscoveryResult.GetIsDetected() {
 				// Continue to discover application layer protocols
-				applicationLayerChan := make(chan applicationLayerDiscoveryResult)
+				var applicationWg sync.WaitGroup
+				applicationLayerChan := make(chan applicationLayerDiscoveryResult, len(applicationlayerdiscovery.ApplicationDiscoveryList))
 				for _, applicationDiscoveryItem := range applicationlayerdiscovery.ApplicationDiscoveryList {
 					if applicationDiscoveryItem.Reqirement == string(servicediscovery.TCP) {
 						applicationWg.Add(1)
