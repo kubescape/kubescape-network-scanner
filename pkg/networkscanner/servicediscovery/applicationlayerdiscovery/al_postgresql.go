@@ -67,8 +67,8 @@ func (d *PostgresDiscovery) Discover(sessionHandler servicediscovery.ISessionHan
 		if strings.Contains(err.Error(), "authentication failed") {
 			result.isDetected = true
 			result.isAuthenticated = true
-		} else if strings.Contains(err.Error(), "role \"admin\" does not exist") {
-			// We need this case to detect that we are using an user that does not exist but still it is unauthenticated
+		} else if strings.Contains(err.Error(), "role \"postgres\" does not exist") {
+			// PostgreSQL checks the role after the authentication, so the server let us in without a password
 			result.isDetected = true
 			result.isAuthenticated = false
 		} else {
