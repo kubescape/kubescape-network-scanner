@@ -10,6 +10,10 @@ import (
 
 const (
 	DEFAULT_TIMEOUT = 1
+
+	// sessionTimeout limits all reads and writes on a connected session. A server
+	// that accepts the connection and never answers would block the scan forever.
+	sessionTimeout = 5 * time.Second
 )
 
 type TcpSessionDiscovery struct {
@@ -61,7 +65,7 @@ func (d *TcpSessionHandler) Connect() error {
 		return err
 	}
 	d.conn = conn
-	return nil
+	return conn.SetDeadline(time.Now().Add(sessionTimeout))
 }
 
 func (d *TcpSessionHandler) Destory() error {

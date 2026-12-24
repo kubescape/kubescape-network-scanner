@@ -82,7 +82,7 @@ func (d *TlsSessionHandler) Connect() error {
 		return err
 	}
 	d.conn = conn
-	return nil
+	return conn.SetDeadline(time.Now().Add(sessionTimeout))
 }
 
 func (d *TlsSessionHandler) Destory() error {
